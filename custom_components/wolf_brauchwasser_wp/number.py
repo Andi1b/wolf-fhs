@@ -15,6 +15,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 
 class WolfFHSNumber(CoordinatorEntity, NumberEntity):
+    """Number entity for a documented and explicitly writable FHS parameter."""
+
     def __init__(self, coordinator, address, definition):
         super().__init__(coordinator)
         _key, name, minimum, maximum, unit, _writable = definition
@@ -44,6 +46,29 @@ class WolfFHSNumber(CoordinatorEntity, NumberEntity):
             "manufacturer": "WOLF",
             "model": "FHS-280",
         }
+
+    @property
+    def available(self):
+        if not super().available:
+            return False
+        if self.address in (15, 16, 30, 31, 32):
+            fan_type = (self.coordinator.data or {}).get("holding", {}).get(29)
+            if fan_type not in (0, 1):
+                return False
+            if self.address in (30, 31, 32) and fan_type != 1:
+                return False
+        return True
+
+    @property
+    def native_max_value(self):
+        fan_type = (self.coordinator.data or {}).get("holding", {}).get(29)
+        if self.address == 15:
+            return 1 if fan_type == 0 else 3 if fan_type == 1 else 0
+        if self.address == 16:
+            return 2 if fan_type == 0 else 3 if fan_type == 1 else 0
+        if self.address in (30, 31, 32):
+            return 100 if fan_type == 1 else 0
+        return self._maximum
 
     @property
     def native_value(self):
