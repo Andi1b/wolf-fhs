@@ -1,36 +1,32 @@
-# WOLF FHS-280 – Home Assistant
+# WOLF Brauchwasser Wärmepumpe
 
-Custom Home Assistant integration for WOLF FHS-280-S / WOLF FHS-280-HE using Modbus TCP via an RS485-to-Ethernet gateway.
+Eigenständige Home-Assistant-Integration für die WOLF FHS-280 M3 über Modbus TCP.
 
-## Register coverage
+## Eigenschaften
+- Eigene Domain `wolf_brauchwasser_wp`, unabhängig von der bisherigen `wolf_fhs`-Integration und der WOLF-CWL-Integration.
+- Standard-Gateway `192.168.1.48:502`, Slave-ID `21`.
+- Sensoren für dokumentierte Input- und Holding-Register.
+- Binärsensoren für Betriebszustände und Störmeldung.
+- Number-Entitäten für freigegebene numerische Sollwerte und Parameter.
+- Schreibzugriffe mit Register-Whitelist, Wertebereichsprüfung und Rücklesekontrolle.
+- Einstellbares Abfrageintervall.
 
-Reads all documented M3 Input Registers (FC04) and Holding Registers (FC03), including RTC registers. Register reads are issued individually to avoid crossing undocumented address gaps.
+## Installation über HACS
+1. HACS → Integrationen → Drei-Punkte-Menü → Benutzerdefinierte Repositories.
+2. `https://github.com/Andi1b/wolf-fhs` als Integration hinzufügen.
+3. **WOLF Brauchwasser Wärmepumpe** herunterladen.
+4. Home Assistant neu starten.
+5. Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** nach „WOLF Brauchwasser Wärmepumpe“ suchen.
 
-Intentionally excluded entirely: Holding Register 26 (Defrost), Holding Register 29 (Fan type), and Holding Registers 114–117 (Modbus communication settings / write-enable).
+## Verbindung
+- Gateway-IP: `192.168.1.48` (änderbar)
+- TCP-Port: `502`
+- Modbus-Slave-ID: `21`
+- Standard-Abfrageintervall: 30 Sekunden
+- RS485: 19200 Baud, 8 Datenbits, Even Parity, 1 Stopbit (8E1)
 
-## Write access
+## Schreibschutz und Sicherheit
+Die Register 26, 29 und 114–117 werden nicht als Schreib-Entitäten angeboten. Die Einstellung **Only RD** an der FHS wird nicht verändert. Ist das Gerät auf Only RD eingestellt, weist es Schreibzugriffe selbst zurück. Schreibzugriffe werden nur für explizit freigegebene Register angeboten und nach dem Schreiben durch Rücklesen geprüft.
 
-Writable number entities for documented Holding Registers are always created and enabled in Home Assistant. Writes use Modbus FC06. Values are checked against the documented numeric bounds. The excluded registers are not exposed and are hard-blocked in the write implementation.
-
-**Device-side limitation:** The FHS must itself permit Modbus writes. If the service menu is set to **Only RD**, the integration will still show the write entities, but the heat pump will reject write requests. This integration does not change the device's Modbus write-protection setting.
-
-Some WOLF table entries contain inconsistent enumeration information (notably FanCon and Language); verify the device variant and current values before writing.
-
-## Installation through HACS
-
-1. HACS → Integrations → three-dot menu → Custom repositories.
-2. Add `https://github.com/Andi1b/wolf-fhs` as an Integration.
-3. Install **WOLF FHS-280**, restart Home Assistant, then add it under Settings → Devices & services.
-
-## Connection defaults
-
-- Gateway TCP port: 502
-- Default slave ID: 21
-- Default polling interval: 30 seconds
-- Serial bus: 19200 baud, 8 data bits, even parity, 1 stop bit.
-
-The gateway IP, TCP port, slave ID and polling interval are configurable.
-
-## Source
-
-WOLF FHS-280 M3 operating instructions, document 9149553_202405, section 9.4 (Modbus parameters).
+## Entwicklungsstand
+Der Code ist als eigenständige Integration angelegt. Vor dem produktiven Einsatz sind Python-/Home-Assistant-Validierung sowie ein Test mit der konkreten FHS-280 und dem Waveshare-Gateway erforderlich. Die bisherige `wolf_fhs`-Integration erst entfernen, wenn die neue Integration erfolgreich eingerichtet und geprüft wurde.
