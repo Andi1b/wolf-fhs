@@ -12,11 +12,7 @@ Eigenständige Home-Assistant-Integration für die WOLF FHS-280 M3 über Modbus 
 - Einstellbares Abfrageintervall.
 
 ## Installation über HACS
-1. HACS → Integrationen → Drei-Punkte-Menü → Benutzerdefinierte Repositories.
-2. `https://github.com/Andi1b/wolf-fhs` als Integration hinzufügen.
-3. **WOLF Brauchwasser Wärmepumpe** herunterladen.
-4. Home Assistant neu starten.
-5. Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** nach „WOLF Brauchwasser Wärmepumpe“ suchen.
+Die HACS-Installation wird erst nach Abschluss der Validierung und Veröffentlichung eines Releases freigegeben. Bis dahin bitte diese Entwicklungsfassung nicht installieren.
 
 ## Verbindung
 - Gateway-IP: `192.168.1.48` (änderbar)
