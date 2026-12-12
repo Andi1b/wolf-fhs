@@ -7,10 +7,10 @@
   "config_flow": true,
   "documentation": "https://github.com/Andi1b/wolf-fhs",
   "integration_type": "device",
+  "issue_tracker": "https://github.com/Andi1b/wolf-fhs/issues",
   "iot_class": "local_polling",
   "requirements": [
     "pymodbus>=3.11.2,<4.0"
   ],
-  "version": "1.0.0",
-  "issue_tracker": "https://github.com/Andi1b/wolf-fhs/issues"
+  "version": "1.0.0"
 }
