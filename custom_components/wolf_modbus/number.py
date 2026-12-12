@@ -2,6 +2,7 @@
 from homeassistant.components.number import NumberEntity, NumberMode
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from .cwl_entities import WolfCwlEntity, entity_specs
 from .fhs_registers import WRITABLE_REGISTERS
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -10,8 +11,6 @@ async def async_setup_entry(hass, entry, async_add_entities):
         coordinator = runtime["coordinator"]
         async_add_entities(WolfFHSNumber(coordinator, address, definition) for address, definition in WRITABLE_REGISTERS.items())
         return
-    from wolf_325 import REGISTERS
-    from .cwl_entities import WolfCwlEntity, entity_specs
     async_add_entities(WolfCwlNumber(entry, spec) for spec in entity_specs() if spec["platform"] == "number")
 
 class WolfFHSNumber(CoordinatorEntity, NumberEntity):
