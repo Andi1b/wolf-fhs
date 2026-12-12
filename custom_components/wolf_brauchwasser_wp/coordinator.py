@@ -107,10 +107,15 @@ class WolfBrauchwasserCoordinator(DataUpdateCoordinator):
                         {address + offset: value for offset, value in enumerate(values)}
                     )
 
-                # WOLF specifies one decimal for T1/T2/T3 and firmware,
-                # and DA0 in centivolts (1000 = 10.00 V).
+                # WOLF specifies one decimal for T1/T2/T3 and firmware.
+                # The independent FHS280 implementation decodes the three
+                # temperatures as signed int16, which is required for sub-zero T1.
                 for address in (7, 8, 19):
-                    data["input"][address] /= 10
+                    raw = data["input"][address]
+                    signed = raw - 0x10000 if raw & 0x8000 else raw
+                    data["input"][address] = signed / 10
+
+                # DA0 is specified as 1000 = 10 V and 500 = 5 V.
                 data["input"][15] /= 100
                 data["firmware_version"] = data["input"][119] / 10
 
