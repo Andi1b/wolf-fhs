@@ -1,5 +1,6 @@
 """Polling coordinator for WOLF FHS-280."""
 from datetime import timedelta
+import asyncio
 import logging
 
 from homeassistant.const import CONF_HOST, CONF_PORT
@@ -32,6 +33,7 @@ class WolfBrauchwasserCoordinator(DataUpdateCoordinator):
             CONF_SCAN_INTERVAL,
             entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
         )
+        self._io_lock = asyncio.Lock()
         self.client = AsyncModbusTcpClient(
             host=self.host,
             port=self.port,
@@ -66,32 +68,33 @@ class WolfBrauchwasserCoordinator(DataUpdateCoordinator):
 
     async def _async_update_data(self):
         try:
-            await self._ensure_connected()
-            data = {"input": {}, "holding": {}}
-            for table, addresses in (
-                ("input", INPUT_REGISTERS),
-                ("holding", HOLDING_REGISTERS),
-            ):
-                for address in addresses:
-                    try:
-                        data[table][address] = await self._read_one(address, table)
-                    except Exception as err:
-                        _LOGGER.warning(
-                            "WOLF FHS Register %s (%s) nicht lesbar: %s",
-                            address, table, err
-                        )
+            async with self._io_lock:
+                await self._ensure_connected()
+                data = {"input": {}, "holding": {}}
+                for table, addresses in (
+                    ("input", INPUT_REGISTERS),
+                    ("holding", HOLDING_REGISTERS),
+                ):
+                    for address in addresses:
+                        try:
+                            data[table][address] = await self._read_one(address, table)
+                        except Exception as err:
+                            _LOGGER.warning(
+                                "WOLF FHS Register %s (%s) nicht lesbar: %s",
+                                address, table, err
+                            )
 
-            for address in (7, 8, 19):
-                if address in data["input"]:
-                    data["input"][address] /= 10
-            if 15 in data["input"]:
-                data["input"][15] /= 100
-            if 119 in data["input"]:
-                data["firmware_version"] = data["input"][119] / 10
+                for address in (7, 8, 19):
+                    if address in data["input"]:
+                        data["input"][address] /= 10
+                if 15 in data["input"]:
+                    data["input"][15] /= 100
+                if 119 in data["input"]:
+                    data["firmware_version"] = data["input"][119] / 10
 
-            if not data["input"] and not data["holding"]:
-                raise UpdateFailed("Keine dokumentierten FHS-Register konnten gelesen werden")
-            return data
+                if not data["input"] and not data["holding"]:
+                    raise UpdateFailed("Keine dokumentierten FHS-Register konnten gelesen werden")
+                return data
         except UpdateFailed:
             raise
         except Exception as err:
@@ -106,19 +109,20 @@ class WolfBrauchwasserCoordinator(DataUpdateCoordinator):
         _key, _name, minimum, maximum, _unit, _writable = definition
         if not minimum <= value <= maximum:
             raise ValueError(f"Wert {value} liegt außerhalb {minimum} bis {maximum}")
-        await self._ensure_connected()
-        result = await self.client.write_register(
-            address=address, value=value, device_id=self.slave
-        )
-        if result.isError():
-            raise UpdateFailed(
-                "Schreibzugriff abgelehnt. Prüfe, ob die FHS auf Only RD steht."
+        async with self._io_lock:
+            await self._ensure_connected()
+            result = await self.client.write_register(
+                address=address, value=value, device_id=self.slave
             )
-        actual = await self._read_one(address, "holding")
-        if actual != value:
-            raise UpdateFailed(
-                f"Rückleseprüfung fehlgeschlagen: Register {address} liefert {actual} statt {value}"
-            )
+            if result.isError():
+                raise UpdateFailed(
+                    "Schreibzugriff abgelehnt. Prüfe, ob die FHS auf Only RD steht."
+                )
+            actual = await self._read_one(address, "holding")
+            if actual != value:
+                raise UpdateFailed(
+                    f"Rückleseprüfung fehlgeschlagen: Register {address} liefert {actual} statt {value}"
+                )
         await self.async_request_refresh()
 
     async def async_shutdown(self):
