@@ -163,30 +163,19 @@ class WolfBrauchwasserCoordinator(DataUpdateCoordinator):
                 if address in (15, 16, 30, 31, 32)
                 else None
             )
-            if address in (15, 16, 30, 31, 32) and fan_type not in (0, 1):
-                raise ValueError(
-                    "Lüftertyp (Holding-Register 29) ist nicht eindeutig lesbar; "
-                    "modellabhängiger Lüfterwert wird nicht geschrieben."
-                )
-            if address == 15:
-                max_for_type = 1 if fan_type == 0 else 3
+            if address in (15, 16):
+                if fan_type != 0:
+                    raise ValueError(
+                        "Lüfter-Schreibzugriff gesperrt: WOLF gibt für diese Baureihe "
+                        "AC als zu verwendenden Lüftertyp vor. Der EC-Modus soll laut "
+                        "Betriebsanleitung nicht verwendet werden."
+                    )
+                max_for_type = 1 if address == 15 else 2
                 if value > max_for_type:
                     raise ValueError(
-                        f"WP-Lüfterbetrieb: Für den erkannten Lüftertyp ist maximal "
-                        f"{max_for_type} zulässig."
+                        f"Lüfterregister {address}: Für den dokumentierten AC-Lüfter "
+                        f"sind nur Werte von 0 bis {max_for_type} zulässig."
                     )
-            elif address == 16:
-                max_for_type = 2 if fan_type == 0 else 3
-                if value > max_for_type:
-                    raise ValueError(
-                        f"KWL-Lüfterbetrieb: Für den erkannten Lüftertyp ist maximal "
-                        f"{max_for_type} zulässig."
-                    )
-            elif address in (30, 31, 32) and fan_type != 1:
-                raise ValueError(
-                    "EC-Lüfterstufen dürfen nur bei erkanntem EC-Lüfter (Register 29 = 1) "
-                    "geschrieben werden."
-                )
 
             result = await self.client.write_register(
                 address=address, value=value, device_id=self.slave
