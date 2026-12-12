@@ -1,0 +1,10 @@
+{
+  "domain": "wolf_fhs",
+  "name": "WOLF FHS-280",
+  "codeowners": ["@Andi1b"],
+  "config_flow": true,
+  "documentation": "https://github.com/Andi1b/wolf-fhs",
+  "iot_class": "local_polling",
+  "requirements": ["pymodbus>=3.10.0,<4.0"],
+  "version": "0.1.0"
+}
