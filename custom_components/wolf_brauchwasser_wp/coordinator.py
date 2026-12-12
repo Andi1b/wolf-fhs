@@ -98,6 +98,8 @@ class WolfBrauchwasserCoordinator(DataUpdateCoordinator):
         except UpdateFailed:
             raise
         except Exception as err:
+            async with self._io_lock:
+                async with self._io_lock:
             self.client.close()
             raise UpdateFailed(f"Fehler bei der Modbus-Kommunikation: {err}") from err
 
