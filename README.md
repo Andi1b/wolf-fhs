@@ -10,11 +10,11 @@ Intentionally excluded entirely: Holding Register 26 (Defrost), Holding Register
 
 ## Write access
 
-Write entities are disabled by default. Enable them explicitly in the integration options under **Allow Modbus writes**. Documented Holding Registers with documented numeric limits are exposed using FC06. The excluded registers are also hard-blocked in the write implementation.
+Writable number entities for documented Holding Registers are always created and enabled in Home Assistant. Writes use Modbus FC06. Values are checked against the documented numeric bounds. The excluded registers are not exposed and are hard-blocked in the write implementation.
 
-Keep the appliance in **Only RD** mode during read-only discovery and validation. Enabling writes in Home Assistant does not override the appliance's own Only RD protection. Do not change the appliance's Modbus write-enable setting as part of normal setup.
+**Device-side limitation:** The FHS must itself permit Modbus writes. If the service menu is set to **Only RD**, the integration will still show the write entities, but the heat pump will reject write requests. This integration does not change the device's Modbus write-protection setting.
 
-The WOLF M3 table contains inconsistencies for a few enum values (notably FanCon and Language). Numeric limits are kept conservative; verify device variant and live values before writing.
+Some WOLF table entries contain inconsistent enumeration information (notably FanCon and Language); verify the device variant and current values before writing.
 
 ## Installation through HACS
 
