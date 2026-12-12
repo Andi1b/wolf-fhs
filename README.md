@@ -1,36 +1,50 @@
-# WOLF FHS-280 – Home Assistant
+# WOLF Modbus – Home Assistant
 
-Custom Home Assistant integration for WOLF FHS-280-S / WOLF FHS-280-HE using Modbus TCP via an RS485-to-Ethernet gateway.
+Eine gemeinsame Home-Assistant-Integration für WOLF-Geräte über einen Modbus-TCP-zu-RS485-Gateway.
 
-## Register coverage
+## Unterstützte Geräte
 
-Reads all documented M3 Input Registers (FC04) and Holding Registers (FC03), including RTC registers. Register reads are issued individually to avoid crossing undocumented address gaps.
+| Gerät | Standard-Slave-ID | Funktionen |
+|---|---:|---|
+| WOLF CWL-2-400 | 20 | Messwerte und dokumentierte Einstellungen über den Controller `wolf-325` |
+| WOLF FHS-280 | 21 | Dokumentierte Input- und Holding-Register, Status-Binärsensoren und Zahlen-Entitäten |
 
-Intentionally excluded entirely: Holding Register 26 (Defrost), Holding Register 29 (Fan type), and Holding Registers 114–117 (Modbus communication settings / write-enable).
+Beide Geräte können dieselbe Gateway-IP und denselben TCP-Port verwenden. Die Integration verwaltet dafür einen gemeinsamen TCP-Client und serialisiert alle Modbus-Anfragen über eine gemeinsame Sperre.
 
-## Write access
+## Gateway-Einstellungen
 
-Writable number entities for documented Holding Registers are always created and enabled in Home Assistant. Writes use Modbus FC06. Values are checked against the documented numeric bounds. The excluded registers are not exposed and are hard-blocked in the write implementation.
+- Gateway-IP: `192.168.1.48` (änderbar)
+- TCP-Port: `502`
+- RS485: 19200 Baud, 8 Datenbits, Even Parity, 1 Stopbit (8E1)
+- CWL-2-400: Slave-ID 20
+- FHS-280: Slave-ID 21
+- Standard-Abfrageintervall: 30 Sekunden
 
-**Device-side limitation:** The FHS must itself permit Modbus writes. If the service menu is set to **Only RD**, the integration will still show the write entities, but the heat pump will reject write requests. This integration does not change the device's Modbus write-protection setting.
+## FHS-280 Sicherheit und Register
 
-Some WOLF table entries contain inconsistent enumeration information (notably FanCon and Language); verify the device variant and current values before writing.
+Die dokumentierten M3 Input-Register (FC04) und Holding-Register (FC03) werden einzeln gelesen, damit keine undokumentierten Registerlücken überbrückt werden.
 
-## Installation through HACS
+Holding Register 26 (Defrost), 29 (Fan type) und 114–117 (Modbus-Kommunikation / Schreibfreigabe) werden nicht als Schreib-Entitäten angeboten.
 
-1. HACS → Integrations → three-dot menu → Custom repositories.
-2. Add `https://github.com/Andi1b/wolf-fhs` as an Integration.
-3. Install **WOLF FHS-280**, restart Home Assistant, then add it under Settings → Devices & services.
+**Wichtig:** Ist die FHS im Gerätemenü auf **Only RD** eingestellt, weist das Gerät Schreibzugriffe zurück. Die Integration verändert diese Geräteeinstellung nicht. Schreib-Entitäten bleiben sichtbar; ein Schreibversuch wird als Fehler gemeldet.
 
-## Connection defaults
+## Installation über HACS
 
-- Gateway TCP port: 502
-- Default slave ID: 21
-- Default polling interval: 30 seconds
-- Serial bus: 19200 baud, 8 data bits, even parity, 1 stop bit.
+1. HACS → Integrationen → Drei-Punkte-Menü → Benutzerdefinierte Repositories.
+2. `https://github.com/Andi1b/wolf-fhs` als Integration hinzufügen.
+3. **WOLF Modbus** installieren.
+4. Home Assistant neu starten.
+5. Einstellungen → Geräte & Dienste → Integration hinzufügen → **WOLF Modbus**.
+6. Gerätetyp auswählen und Gateway-IP, Port und Slave-ID bestätigen.
 
-The gateway IP, TCP port, slave ID and polling interval are configurable.
+## Migration von den bisherigen Integrationen
 
-## Source
+Die bisherigen Integrationsordner bleiben im Repository erhalten, damit eine laufende Installation nicht vorzeitig beschädigt wird. Nach erfolgreicher Prüfung der neuen Integration können die alten Geräte-Einträge in Home Assistant entfernt und als WOLF Modbus neu eingerichtet werden. Dabei können sich Entity-IDs ändern; Automationen und Dashboards müssen gegebenenfalls angepasst werden.
 
-WOLF FHS-280 M3 operating instructions, document 9149553_202405, section 9.4 (Modbus parameters).
+## Entwicklungsstatus
+
+Die gemeinsame Grundintegration, Geräteauswahl, gemeinsame Gateway-Verbindung sowie die ersten FHS- und CWL-Plattformen sind im Entwicklungszweig enthalten. Vor einer produktiven Migration müssen Installation und Gerätekommunikation mit beiden realen Geräten geprüft werden. Die CWL-Profil- und erweiterten Service-Funktionen des ursprünglichen Integrationspakets sind noch nicht vollständig in diese gemeinsame Integration übernommen.
+
+## Abhängigkeiten und Lizenz
+
+Die CWL-Steuerlogik verwendet `wolf-325==0.1.2` als Paketabhängigkeit. Dieses Paket steht unter MIT-Lizenz; der Original-Lizenztext ist im Upstream-Projekt verfügbar: https://github.com/JulianKimmig/wolf-325/blob/main/LICENSE
