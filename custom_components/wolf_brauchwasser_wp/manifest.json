@@ -1,11 +1,16 @@
 {
   "domain": "wolf_brauchwasser_wp",
   "name": "WOLF Brauchwasser Wärmepumpe",
-  "codeowners": ["@Andi1b"],
+  "codeowners": [
+    "@Andi1b"
+  ],
   "config_flow": true,
   "documentation": "https://github.com/Andi1b/wolf-fhs",
   "integration_type": "device",
   "iot_class": "local_polling",
-  "requirements": ["pymodbus>=3.11.2,<4.0"],
-  "version": "1.0.0"
+  "requirements": [
+    "pymodbus>=3.11.2,<4.0"
+  ],
+  "version": "1.0.0",
+  "issue_tracker": "https://github.com/Andi1b/wolf-fhs/issues"
 }
