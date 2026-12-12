@@ -55,11 +55,10 @@ class WolfFHSNumber(CoordinatorEntity, NumberEntity):
         holding = (self.coordinator.data or {}).get("holding", {})
         if holding.get(117) != 1:
             return False
-        if self.address in (15, 16, 30, 31, 32):
+        if self.address in (15, 16):
             fan_type = (self.coordinator.data or {}).get("holding", {}).get(29)
-            if fan_type not in (0, 1):
-                return False
-            if self.address in (30, 31, 32) and fan_type != 1:
+            # WOLF specifies AC for this series and explicitly says not to use EC mode.
+            if fan_type != 0:
                 return False
         return True
 
@@ -67,11 +66,9 @@ class WolfFHSNumber(CoordinatorEntity, NumberEntity):
     def native_max_value(self):
         fan_type = (self.coordinator.data or {}).get("holding", {}).get(29)
         if self.address == 15:
-            return 1 if fan_type == 0 else 3 if fan_type == 1 else 0
+            return 1 if fan_type == 0 else 0
         if self.address == 16:
-            return 2 if fan_type == 0 else 3 if fan_type == 1 else 0
-        if self.address in (30, 31, 32):
-            return 100 if fan_type == 1 else 0
+            return 2 if fan_type == 0 else 0
         return self._maximum
 
     @property
