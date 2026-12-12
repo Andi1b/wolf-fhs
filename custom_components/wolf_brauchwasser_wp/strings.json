@@ -15,6 +15,9 @@
     "error": {
       "cannot_connect": "Verbindung zum Gateway fehlgeschlagen.",
       "invalid_slave": "Keine gültige Antwort vom Gerät. Slave-ID und Modbus-Verbindung prüfen."
+    },
+    "abort": {
+      "already_configured": "Diese WOLF Brauchwasser-Wärmepumpe ist bereits eingerichtet."
     }
   },
   "options": {
