@@ -16,9 +16,20 @@ class SharedTransportWolfCWL2(WolfCWL2):
         controller._shared_gateway = gateway
         controller._client = gateway.client
         controller._io_lock = gateway.lock
+        controller._suppress_gateway_close = False
         return controller
     async def _connect_locked(self):
         await self._shared_gateway.connect_locked()
         self._client = self._shared_gateway.client
     def _close_client_locked(self):
+        # A failed Modbus transaction invalidates the shared socket for both devices.
+        # Normal unload is suppressed by stop() so another lease is not interrupted.
+        if not self._suppress_gateway_close:
+            self._shared_gateway.client.close()
         self._client = self._shared_gateway.client
+    async def stop(self):
+        self._suppress_gateway_close = True
+        try:
+            await super().stop()
+        finally:
+            self._suppress_gateway_close = False
