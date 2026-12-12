@@ -61,6 +61,16 @@ class WolfFHSRegisterSensor(CoordinatorEntity, SensorEntity):
         }
 
     @property
+    def available(self):
+        if not super().available:
+            return False
+        # The DA0 0-10 V output is specified only for an EC fan.
+        if self.table == "input" and self.address == 15:
+            fan_type = (self.coordinator.data or {}).get("holding", {}).get(29)
+            return fan_type == 1
+        return True
+
+    @property
     def native_value(self):
         if not self.coordinator.data:
             return None
