@@ -9,7 +9,7 @@ on:
       - wolf-brauchwasser-wp
 
 jobs:
-  validate:
+  python-and-json:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,6 +26,21 @@ jobs:
           for path in Path("custom_components/wolf_brauchwasser_wp").rglob("*.json"):
               json.loads(path.read_text(encoding="utf-8"))
           json.loads(Path("hacs.json").read_text(encoding="utf-8"))
-          json.loads(Path("custom_components/wolf_brauchwasser_wp/manifest.json").read_text(encoding="utf-8"))
           print("JSON validation passed")
           PY
+
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Home Assistant integration
+        uses: home-assistant/actions/hassfest@master
+
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate HACS repository
+        uses: hacs/action@main
+        with:
+          category: integration
