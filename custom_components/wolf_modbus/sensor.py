@@ -1,6 +1,7 @@
 """Sensor platform for WOLF FHS and CWL appliances."""
 from homeassistant.components.sensor import SensorEntity, SensorDeviceClass, SensorStateClass
 from homeassistant.const import UnitOfTemperature
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .cwl_entities import WolfCwlEntity, entity_specs
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -32,10 +33,9 @@ class WolfCwlSensor(WolfCwlEntity, SensorEntity):
         value = self.coordinator.controller.get_value(self.spec["key"])
         return ",".join(map(str, value)) if isinstance(value, list) else value
 
-class WolfFHSRegisterSensor(SensorEntity):
+class WolfFHSRegisterSensor(CoordinatorEntity, SensorEntity):
     def __init__(self, coordinator, table, address, key, name, unit=None):
-        from homeassistant.helpers.update_coordinator import CoordinatorEntity
-        CoordinatorEntity.__init__(self, coordinator)
+        super().__init__(coordinator)
         self.table, self.address = table, address
         self._attr_name = name
         self._attr_unique_id = f"{coordinator.slave}_{table}_{address}"
