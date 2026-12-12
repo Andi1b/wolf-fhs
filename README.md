@@ -9,7 +9,7 @@ Eigenständige Home-Assistant-Integration für die WOLF FHS-280 M3 über Modbus 
 - Status-Register 16 und Unit_Alarm-Register 18 bleiben als Rohwerte sichtbar. Die WOLF-Anleitung veröffentlicht keine Bit-Decodierung; deshalb wird daraus kein vermeintlich eindeutiger Störmelder abgeleitet.
 - Number-Entitäten für freigegebene numerische Sollwerte und Parameter.
 - Lüfter-Grenzwerte werden anhand des nur lesbaren Registers 29 (AC/EC) begrenzt.
-- Schreibzugriffe verwenden eine Register-Whitelist, prüfen Wertebereiche, verlangen die gelesene Schreibfreigabe aus Register 117 und verifizieren den Wert durch Rücklesen.
+- Schreibzugriffe verwenden eine Register-Whitelist, prüfen Wertebereiche, verlangen die direkt vor dem Schreiben gelesene Freigabe aus Register 117 und verifizieren den Wert durch Rücklesen. Bei Only RD sind sämtliche Number-Steuerelemente in Home Assistant nicht verfügbar.
 - Abfrageintervalle sind einstellbar; zusammenhängende Registerbereiche werden blockweise gelesen.
 
 ## Installation über HACS
