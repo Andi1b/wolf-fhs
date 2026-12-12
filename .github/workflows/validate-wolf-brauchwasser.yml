@@ -1,0 +1,31 @@
+name: Validate WOLF Brauchwasser integration
+
+on:
+  push:
+    branches:
+      - wolf-brauchwasser-wp
+  pull_request:
+    branches:
+      - wolf-brauchwasser-wp
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile integration
+        run: python -m compileall -q custom_components/wolf_brauchwasser_wp
+      - name: Validate JSON files
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for path in Path("custom_components/wolf_brauchwasser_wp").rglob("*.json"):
+              json.loads(path.read_text(encoding="utf-8"))
+          json.loads(Path("hacs.json").read_text(encoding="utf-8"))
+          json.loads(Path("custom_components/wolf_brauchwasser_wp/manifest.json").read_text(encoding="utf-8"))
+          print("JSON validation passed")
+          PY
