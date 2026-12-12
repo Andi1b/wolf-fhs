@@ -1,41 +1,50 @@
-"""Sensors for WOLF FHS."""
-from homeassistant.components.sensor import (
-    SensorDeviceClass, SensorEntity, SensorStateClass,
-)
+"""Sensors for documented WOLF FHS registers."""
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.const import UnitOfTemperature
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
+from .const import DOMAIN, HOLDING_REGISTERS, INPUT_REGISTERS
 
-SENSORS = [
-    ("t1", "Temperatur T1", UnitOfTemperature.CELSIUS, SensorDeviceClass.TEMPERATURE),
-    ("t2", "Speichertemperatur T2", UnitOfTemperature.CELSIUS, SensorDeviceClass.TEMPERATURE),
-    ("t3", "Temperatur T3", UnitOfTemperature.CELSIUS, SensorDeviceClass.TEMPERATURE),
-    ("firmware", "Firmware-Version", None, None),
-    ("status", "Betriebsstatus Rohwert", None, None),
-]
 
 async def async_setup_entry(hass, entry, async_add_entities):
     coordinator = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities(
-        WolfFHSSensor(coordinator, key, name, unit, device_class)
-        for key, name, unit, device_class in SENSORS
-    )
+    entities = []
+    for address, (key, name) in INPUT_REGISTERS.items():
+        entities.append(WolfFHSRegisterSensor(coordinator, "input", address, key, name))
+    for address, (key, name, _minimum, _maximum, unit, _writable) in HOLDING_REGISTERS.items():
+        entities.append(WolfFHSRegisterSensor(coordinator, "holding", address, key, name, unit))
+    async_add_entities(entities)
 
-class WolfFHSSensor(CoordinatorEntity, SensorEntity):
-    """A WOLF FHS sensor."""
 
-    def __init__(self, coordinator, key, name, unit, device_class):
+class WolfFHSRegisterSensor(CoordinatorEntity, SensorEntity):
+    """Raw or scaled register value."""
+
+    def __init__(self, coordinator, table, address, key, name, unit=None):
         super().__init__(coordinator)
+        self.table = table
+        self.address = address
         self.key = key
         self._attr_name = name
-        self._attr_unique_id = f"{coordinator.slave}_{key}"
-        self._attr_native_unit_of_measurement = unit
-        self._attr_device_class = device_class
+        self._attr_unique_id = f"{coordinator.slave}_{table}_{address}"
         self._attr_has_entity_name = True
-        if device_class == SensorDeviceClass.TEMPERATURE:
+        self._attr_native_unit_of_measurement = unit
+        if key in ("T1", "T2", "T3") or unit == "°C":
+            self._attr_device_class = SensorDeviceClass.TEMPERATURE
+            self._attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
             self._attr_state_class = SensorStateClass.MEASUREMENT
+        elif unit in ("%", "Tage"):
+            self._attr_state_class = SensorStateClass.MEASUREMENT
+        self._attr_extra_state_attributes = {
+            "modbus_table": "FC04" if table == "input" else "FC03",
+            "modbus_address": address,
+        }
 
     @property
     def native_value(self):
-        return self.coordinator.data.get(self.key) if self.coordinator.data else None
+        if not self.coordinator.data:
+            return None
+        if self.table == "input":
+            if self.address == 119:
+                return self.coordinator.data.get("firmware_version")
+            return self.coordinator.data["input"].get(self.address)
+        return self.coordinator.data["holding"].get(self.address)
