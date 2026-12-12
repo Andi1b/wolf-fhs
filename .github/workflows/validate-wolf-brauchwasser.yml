@@ -3,9 +3,11 @@ name: Validate WOLF Brauchwasser integration
 on:
   push:
     branches:
+      - main
       - wolf-brauchwasser-wp
   pull_request:
     branches:
+      - main
       - wolf-brauchwasser-wp
 
 jobs:
