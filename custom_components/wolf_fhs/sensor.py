@@ -1,6 +1,6 @@
 """Sensors for documented WOLF FHS registers."""
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
-from homeassistant.const import UnitOfTemperature
+from homeassistant.const import UnitOfTemperature, UnitOfElectricPotential
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, HOLDING_REGISTERS, INPUT_REGISTERS
@@ -31,6 +31,9 @@ class WolfFHSRegisterSensor(CoordinatorEntity, SensorEntity):
         if key in ("T1", "T2", "T3") or unit == "°C":
             self._attr_device_class = SensorDeviceClass.TEMPERATURE
             self._attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+            self._attr_state_class = SensorStateClass.MEASUREMENT
+        elif table == "input" and address == 15:
+            self._attr_native_unit_of_measurement = UnitOfElectricPotential.VOLT
             self._attr_state_class = SensorStateClass.MEASUREMENT
         elif unit in ("%", "Tage"):
             self._attr_state_class = SensorStateClass.MEASUREMENT
