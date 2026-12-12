@@ -53,14 +53,25 @@ class WolfFHSCoordinator(DataUpdateCoordinator):
                 raise UpdateFailed("Verbindung zum Modbus-Gateway fehlgeschlagen")
 
             data = {"input": {}, "holding": {}}
-            for address in INPUT_REGISTERS:
-                data["input"][address] = await self._read_one(address, "input")
-            for address in HOLDING_REGISTERS:
-                data["holding"][address] = await self._read_one(address, "holding")
+            # Continue after an unsupported address so one firmware difference
+            # does not suppress every other documented sensor.
+            for table, addresses in (("input", INPUT_REGISTERS), ("holding", HOLDING_REGISTERS)):
+                for address in addresses:
+                    try:
+                        data[table][address] = await self._read_one(address, table)
+                    except UpdateFailed as err:
+                        _LOGGER.warning("WOLF FHS: Register %s FC%s nicht lesbar: %s",
+                                        address, "04" if table == "input" else "03", err)
 
             for address in (7, 8, 19):
-                data["input"][address] = data["input"][address] / 10
-            data["firmware_version"] = data["input"][119] / 10
+                if address in data["input"]:
+                    data["input"][address] = data["input"][address] / 10
+            if 15 in data["input"]:
+                data["input"][15] = data["input"][15] / 100
+            if 119 in data["input"]:
+                data["firmware_version"] = data["input"][119] / 10
+            if not data["input"] and not data["holding"]:
+                raise UpdateFailed("Keine dokumentierten Register konnten gelesen werden")
             return data
         except UpdateFailed:
             raise
