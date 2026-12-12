@@ -34,6 +34,23 @@ Primärquelle ist die WOLF-Betriebsanleitung `9149553_202405`, Ausgabe 05/2024, 
 - Sprache 11 (Kroatisch) ist in der Optionsliste aufgeführt, obwohl die Min/Max-Spalte derselben WOLF-Tabelle 0–10 ausweist. Die Integration bildet die explizite Optionsliste ab und lässt Wert 11 zu.
 - Register 16 (Status) und 18 (Unit_Alarm) sind Bitfelder. WOLF sagt, dass externe Geräte zur Interpretation der Datenbits benötigt werden; ohne die Bitdefinitionen zeigt die Integration nur den Rohwert.
 
+## Werte-Codierung der Auswahlregister
+Die Werte sind entsprechend der WOLF-Bedien- und Modbus-Tabelle zu verstehen:
+
+- Register 7 Timer: `0=Aus`, `1=Ein`.
+- Register 12 Betriebsart: `0=Aus`, `1=nur Wärmepumpe`, `2=nur Elektroheizung`, `3=Wärmepumpe + Elektroheizung`, `4=Kessel`, `5=Wärmepumpe + Kessel`.
+- Register 13 Legionellenschutz: `0=Aus`, `1=60 °C`, `2=65 °C`.
+- Register 15 WP-Lüfter bei AC: `0=niedrig`, `1=hoch`.
+- Register 16 KWL-Bereitschaft bei AC: `0=Aus`, `1=niedrig`, `2=hoch`.
+- Register 17 PV-Modus: `0=Aus`, `1=nur Wärmepumpe`, `2=nur Elektroheizung`, `3=Wärmepumpe + Elektroheizung`.
+- Register 20 Ferienfunktion: `0=Aus`, `1=1 Woche`, `2=2 Wochen`, `3=3 Wochen`, `4=3 Tage`, `5=manuell`.
+- Register 22 Boost: `0=Aus`, `1=Ein`.
+- Register 23 Lüfterpause: `0=Aus`, `1=30 min/15 s`, `2=30 min/30 s`, `3=60 min/15 s`, `4=60 min/30 s`, `5=90 min/15 s`, `6=90 min/30 s`.
+- Register 25 Sprache: `0=Englisch`, `1=Deutsch`, `2=Französisch`, `3=Niederländisch`, `4=Spanisch`, `5=Italienisch`, `6=Dänisch`, `7=Schwedisch`, `8=Norwegisch`, `9=Polnisch`, `10=Slowenisch`, `11=Kroatisch`.
+- Register 27 Signalanode: `0=Aus`, `1=Ein`.
+
+Die Home-Assistant-Steuerelemente für diese Parameter sind derzeit numerische Eingabefelder. Die Wertelisten sind hier dokumentiert; eine spätere UI-Verbesserung kann die Auswahlparameter als Select-Entitäten darstellen.
+
 ## Schreibschutz und Modellgrenzen
 - Register 26 (Defrost) ist laut WOLF ausdrücklich nicht zu verändern.
 - Register 29 (Fan_type) wird nur gelesen. WOLF kennzeichnet die AC-Auswahl als „Bitte nicht verändern“ und den EC-Modus für diese Baureihe als „nicht zu verwenden“.
