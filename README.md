@@ -3,7 +3,7 @@
 Eigenständige Home-Assistant-Integration für die WOLF FHS-280 M3 über Modbus TCP zu RTU/RS485.
 
 ## Eigenschaften
-- Eigene Domain \`wolf_brauchwasser_wp\`, unabhängig von der bisherigen \`wolf_fhs\`-Integration und der WOLF-CWL-Integration.
+- Eigene Domain `wolf_brauchwasser_wp`, unabhängig von der bisherigen `wolf_fhs`-Integration und der WOLF-CWL-Integration.
 - Sensoren für die in der WOLF-Betriebsanleitung dokumentierten Input- und Holding-Register.
 - Binärsensoren ausschließlich für die ausdrücklich als OnOff definierten Eingänge.
 - Status-Register 16 und Unit_Alarm-Register 18 bleiben als Rohwerte sichtbar. Die WOLF-Anleitung veröffentlicht keine Bit-Decodierung; deshalb wird daraus kein vermeintlich eindeutiger Störmelder abgeleitet.
@@ -16,15 +16,15 @@ Eigenständige Home-Assistant-Integration für die WOLF FHS-280 M3 über Modbus 
 Die HACS-Installation wird erst nach Abschluss der Python-/Home-Assistant-Validierung und Veröffentlichung eines Releases freigegeben. Bis dahin bitte diese Entwicklungsfassung nicht installieren.
 
 ## Verbindung
-- Gateway-IP: \`192.168.1.48\` (änderbar)
-- TCP-Port: \`502\`
-- Modbus-Slave-ID: \`21\`
+- Gateway-IP: `192.168.1.48` (änderbar)
+- TCP-Port: `502`
+- Modbus-Slave-ID: `21`
 - Standard-Abfrageintervall: 30 Sekunden
 - Gateway: Modbus TCP-to-RTU
 - RS485: 19200 Baud, 8 Datenbits, Even Parity, 1 Stopbit (8E1)
 
 ## Registerabgleich
-Grundlage ist die WOLF-Betriebsanleitung \`9149553_202405\`, Ausgabe 05/2024, Abschnitt 9.4 (Modbus-Parameter, Seiten 49–50).
+Grundlage ist die WOLF-Betriebsanleitung `9149553_202405`, Ausgabe 05/2024, Abschnitt 9.4 (Modbus-Parameter, Seiten 49–50).
 
 - Input Register FC04: 0, 1, 7–19 und 119.
 - Holding Register FC03: 4–23, 25–33, 103–109 und 114–117.
@@ -47,4 +47,4 @@ Grundlage ist die WOLF-Betriebsanleitung \`9149553_202405\`, Ausgabe 05/2024, Ab
 - Die WOLF-Anleitung beschreibt T1 als Verdampfertemperatur, nennt aber keine Datenkodierung für negative Temperaturen. Vor einer speziellen Vorzeichenbehandlung ist ein echter Messwertvergleich am Gerät erforderlich.
 
 ## Entwicklungsstand
-Die Registerdefinitionen wurden mit der offiziellen WOLF-Anleitung für FHS-280-S-230V-e2-M3 und FHS-280-HE-230V-e2-M3 abgeglichen. Der Python-/Home-Assistant-Test sowie ein hardwareseitiger Funktionstest mit dem konkreten Gerät und Waveshare-Gateway stehen noch aus. Die bisherige \`wolf_fhs\`-Integration erst entfernen, wenn die neue Integration erfolgreich eingerichtet und geprüft wurde.
+Die Registerdefinitionen wurden mit der offiziellen WOLF-Anleitung für FHS-280-S-230V-e2-M3 und FHS-280-HE-230V-e2-M3 abgeglichen. Der Python-/Home-Assistant-Test sowie ein hardwareseitiger Funktionstest mit dem konkreten Gerät und Waveshare-Gateway stehen noch aus. Die bisherige `wolf_fhs`-Integration erst entfernen, wenn die neue Integration erfolgreich eingerichtet und geprüft wurde.
