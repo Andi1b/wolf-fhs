@@ -19,6 +19,11 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
+# Contiguous documented ranges only. This avoids dozens of single-register
+# round trips while deliberately skipping undocumented address gaps.
+INPUT_BLOCKS = ((0, 2), (7, 13), (119, 1))
+HOLDING_BLOCKS = ((4, 20), (25, 9), (103, 7), (114, 4))
+
 
 class WolfBrauchwasserCoordinator(DataUpdateCoordinator):
     """Read and safely write the documented FHS register set."""
@@ -41,6 +46,7 @@ class WolfBrauchwasserCoordinator(DataUpdateCoordinator):
         super().__init__(
             hass,
             _LOGGER,
+            config_entry=entry,
             name="WOLF Brauchwasser Wärmepumpe",
             update_interval=timedelta(seconds=interval),
         )
@@ -52,6 +58,7 @@ class WolfBrauchwasserCoordinator(DataUpdateCoordinator):
             raise UpdateFailed("Verbindung zum Modbus-Gateway fehlgeschlagen")
 
     async def _read_one(self, address, table):
+        """Read one holding register for write read-back verification."""
         if table == "input":
             result = await self.client.read_input_registers(
                 address=address, count=1, device_id=self.slave
@@ -66,50 +73,63 @@ class WolfBrauchwasserCoordinator(DataUpdateCoordinator):
             )
         return result.registers[0]
 
+    async def _read_block(self, table, address, count):
+        """Read a contiguous documented range and validate the response."""
+        if table == "input":
+            result = await self.client.read_input_registers(
+                address=address, count=count, device_id=self.slave
+            )
+        else:
+            result = await self.client.read_holding_registers(
+                address=address, count=count, device_id=self.slave
+            )
+        registers = getattr(result, "registers", [])
+        if result.isError() or len(registers) != count:
+            raise UpdateFailed(
+                f"Ungültige Antwort für {table}-Registerblock "
+                f"{address} bis {address + count - 1}: {result}"
+            )
+        return registers
+
     async def _async_update_data(self):
         try:
             async with self._io_lock:
                 await self._ensure_connected()
                 data = {"input": {}, "holding": {}}
-                for table, addresses in (
-                    ("input", INPUT_REGISTERS),
-                    ("holding", HOLDING_REGISTERS),
-                ):
-                    for address in addresses:
-                        try:
-                            data[table][address] = await self._read_one(address, table)
-                        except UpdateFailed as err:
-                            _LOGGER.warning(
-                                "WOLF FHS Register %s (%s) nicht lesbar: %s",
-                                address,
-                                table,
-                                err,
-                            )
 
-                for address in (7, 8, 19):
-                    if address in data["input"]:
-                        data["input"][address] /= 10
-                if 15 in data["input"]:
-                    data["input"][15] /= 100
-                if 119 in data["input"]:
-                    data["firmware_version"] = data["input"][119] / 10
-
-                if not data["input"] and not data["holding"]:
-                    raise UpdateFailed(
-                        "Keine dokumentierten FHS-Register konnten gelesen werden"
+                for address, count in INPUT_BLOCKS:
+                    values = await self._read_block("input", address, count)
+                    data["input"].update(
+                        {address + offset: value for offset, value in enumerate(values)}
                     )
+
+                for address, count in HOLDING_BLOCKS:
+                    values = await self._read_block("holding", address, count)
+                    data["holding"].update(
+                        {address + offset: value for offset, value in enumerate(values)}
+                    )
+
+                # WOLF specifies one decimal for T1/T2/T3 and firmware,
+                # and DA0 in centivolts (1000 = 10.00 V).
+                for address in (7, 8, 19):
+                    data["input"][address] /= 10
+                data["input"][15] /= 100
+                data["firmware_version"] = data["input"][119] / 10
+
                 return data
-        except UpdateFailed:
-            raise
         except Exception as err:
+            # Close the transport after any failed block so the next poll
+            # establishes a clean connection instead of publishing stale data.
             async with self._io_lock:
                 self.client.close()
+            if isinstance(err, UpdateFailed):
+                raise
             raise UpdateFailed(
                 f"Fehler bei der Modbus-Kommunikation: {err}"
             ) from err
 
     async def async_write_register(self, address: int, value: int) -> None:
-        """Write whitelisted registers and verify the value by reading it back."""
+        """Write whitelisted registers only if device diagnostics allow it."""
         definition = WRITABLE_REGISTERS.get(address)
         if definition is None:
             raise ValueError(
@@ -123,12 +143,49 @@ class WolfBrauchwasserCoordinator(DataUpdateCoordinator):
 
         async with self._io_lock:
             await self._ensure_connected()
+
+            holding = (self.data or {}).get("holding", {})
+            # Register 117 is documented as ModbusAllowWrite (1 = Allow write).
+            # Never change this register; in Only RD mode, block writes locally.
+            if holding.get(117) != 1:
+                raise ValueError(
+                    "Schreibzugriff gesperrt: Die FHS meldet keine Modbus-Schreibfreigabe "
+                    "(Only RD oder Freigaberegister 117 nicht lesbar/freigegeben)."
+                )
+
+            fan_type = holding.get(29)
+            if address in (15, 16, 30, 31, 32) and fan_type not in (0, 1):
+                raise ValueError(
+                    "Lüftertyp (Holding-Register 29) ist nicht eindeutig lesbar; "
+                    "modellabhängiger Lüfterwert wird nicht geschrieben."
+                )
+            if address == 15:
+                max_for_type = 1 if fan_type == 0 else 3
+                if value > max_for_type:
+                    raise ValueError(
+                        f"WP-Lüfterbetrieb: Für den erkannten Lüftertyp ist maximal "
+                        f"{max_for_type} zulässig."
+                    )
+            elif address == 16:
+                max_for_type = 2 if fan_type == 0 else 3
+                if value > max_for_type:
+                    raise ValueError(
+                        f"KWL-Lüfterbetrieb: Für den erkannten Lüftertyp ist maximal "
+                        f"{max_for_type} zulässig."
+                    )
+            elif address in (30, 31, 32) and fan_type != 1:
+                raise ValueError(
+                    "EC-Lüfterstufen dürfen nur bei erkanntem EC-Lüfter (Register 29 = 1) "
+                    "geschrieben werden."
+                )
+
             result = await self.client.write_register(
                 address=address, value=value, device_id=self.slave
             )
             if result.isError():
                 raise UpdateFailed(
-                    "Schreibzugriff abgelehnt. Prüfe, ob die FHS auf Only RD steht."
+                    "Schreibzugriff durch die FHS abgelehnt. Die Einstellung Only RD "
+                    "bleibt unverändert; die Integration ändert sie nicht."
                 )
             actual = await self._read_one(address, "holding")
             if actual != value:
@@ -139,6 +196,7 @@ class WolfBrauchwasserCoordinator(DataUpdateCoordinator):
         await self.async_request_refresh()
 
     async def async_shutdown(self):
-        """Close the Modbus connection when the config entry is unloaded."""
+        """Stop coordinator polling and close the Modbus connection."""
+        await super().async_shutdown()
         async with self._io_lock:
             self.client.close()
