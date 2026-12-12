@@ -36,7 +36,7 @@ class WolfCwlEntity(CoordinatorEntity):
         super().__init__(entry.runtime_data["coordinator"])
         self.spec = spec
         self._attr_name = spec["name"]
-        self._attr_unique_id = f'{entry.data["slave"]}_{spec["key"]}'
+        self._attr_unique_id = f'{entry.data["host"]}_{entry.data["slave"]}_{spec["key"]}'
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, f'{entry.data["host"]}_{entry.data["slave"]}')},
             manufacturer="WOLF", model="CWL-2-400", name=entry.title,
