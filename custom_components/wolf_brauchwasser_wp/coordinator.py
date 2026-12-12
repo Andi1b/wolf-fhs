@@ -78,7 +78,7 @@ class WolfBrauchwasserCoordinator(DataUpdateCoordinator):
                     for address in addresses:
                         try:
                             data[table][address] = await self._read_one(address, table)
-                        except Exception as err:
+                        except UpdateFailed as err:
                             _LOGGER.warning(
                                 "WOLF FHS Register %s (%s) nicht lesbar: %s",
                                 address, table, err
