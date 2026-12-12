@@ -1,115 +1,65 @@
-"""Shared Modbus TCP connection for all WOLF devices on one RS485 gateway."""
-
+"""One serialized Modbus TCP connection shared by all configured WOLF devices."""
 from __future__ import annotations
-
 import asyncio
 from dataclasses import dataclass
 from typing import Any
-
 from pymodbus.client import AsyncModbusTcpClient
-
 
 @dataclass(slots=True)
 class GatewayConnection:
-    """One physical TCP connection and one serialized RS485 request lock."""
-
+    """Own one TCP client and one lock for the downstream RS485 bus."""
     host: str
     port: int
     client: AsyncModbusTcpClient
     lock: asyncio.Lock
     references: int = 0
-
     @classmethod
-    def create(cls, host: str, port: int) -> "GatewayConnection":
-        return cls(
-            host=host,
-            port=port,
-            client=AsyncModbusTcpClient(host=host, port=port, timeout=5),
-            lock=asyncio.Lock(),
-        )
-
-    async def connect_locked(self) -> None:
-        """Connect while the caller owns the shared lock."""
+    def create(cls, host: str, port: int):
+        return cls(host, port, AsyncModbusTcpClient(host=host, port=port, timeout=5), asyncio.Lock())
+    async def connect_locked(self):
         if self.client.connected:
             return
         await self.client.connect()
         if not self.client.connected:
-            raise ConnectionError(
-                f"Modbus-Gateway {self.host}:{self.port} nicht erreichbar"
-            )
-
-    async def close_if_unused(self) -> None:
-        """Close the socket only after the final device releases the gateway."""
-        async with self.lock:
-            if self.references == 0:
-                self.client.close()
-
+            raise ConnectionError(f"Modbus-Gateway {self.host}:{self.port} nicht erreichbar")
 
 class GatewayLease:
-    """Reference-counted lease held by one configured WOLF device."""
-
-    def __init__(self, gateway: GatewayConnection) -> None:
+    """Reference-counted claim on a shared gateway."""
+    def __init__(self, gateway):
         self.gateway = gateway
         self._released = False
         gateway.references += 1
-
-    async def release(self) -> None:
+    async def release(self, hass: Any):
         if self._released:
             return
         self._released = True
         self.gateway.references = max(0, self.gateway.references - 1)
-        await self.gateway.close_if_unused()
+        if self.gateway.references == 0:
+            async with self.gateway.lock:
+                self.gateway.client.close()
+            gateways = hass.data.get("wolf_modbus_gateways", {})
+            if gateways.get((self.gateway.host, self.gateway.port)) is self.gateway:
+                gateways.pop((self.gateway.host, self.gateway.port), None)
 
-
-def get_gateway(hass: Any, host: str, port: int) -> GatewayConnection:
-    """Return the shared connection object for a gateway endpoint."""
+def get_gateway(hass: Any, host: str, port: int):
     gateways = hass.data.setdefault("wolf_modbus_gateways", {})
     key = (host, port)
-    gateway = gateways.get(key)
-    if gateway is None:
-        gateway = GatewayConnection.create(host, port)
-        gateways[key] = gateway
-    return gateway
+    if key not in gateways:
+        gateways[key] = GatewayConnection.create(host, port)
+    return gateways[key]
 
-
-async def read_register(
-    gateway: GatewayConnection,
-    *,
-    table: str,
-    address: int,
-    slave: int,
-) -> int:
-    """Perform one serialized register read for either WOLF device."""
+async def read_register(gateway, *, table: str, address: int, slave: int) -> int:
     async with gateway.lock:
         await gateway.connect_locked()
-        function_code = 4 if table == "input" else 3
-        if table == "input":
-            result = await gateway.client.read_input_registers(
-                address=address, count=1, device_id=slave
-            )
-        else:
-            result = await gateway.client.read_holding_registers(
-                address=address, count=1, device_id=slave
-            )
+        method = gateway.client.read_input_registers if table == "input" else gateway.client.read_holding_registers
+        result = await method(address=address, count=1, device_id=slave)
         if result.isError() or len(getattr(result, "registers", ())) != 1:
-            raise IOError(
-                f"Ungültige Modbus-Antwort FC{function_code}, Register {address}"
-            )
+            raise IOError(f"Ungültige Modbus-Antwort FC{4 if table == 'input' else 3}, Register {address}: {result}")
         return result.registers[0]
 
-
-async def write_register(
-    gateway: GatewayConnection,
-    *,
-    address: int,
-    value: int,
-    slave: int,
-) -> None:
-    """Perform one serialized FC06 write for a WOLF device."""
+async def write_register(gateway, *, address: int, value: int, slave: int):
     async with gateway.lock:
         await gateway.connect_locked()
-        result = await gateway.client.write_register(
-            address=address, value=value, device_id=slave
-        )
+        result = await gateway.client.write_register(address=address, value=value, device_id=slave)
         if result.isError():
             raise IOError(f"Modbus-Schreibfehler Register {address}: {result}")
