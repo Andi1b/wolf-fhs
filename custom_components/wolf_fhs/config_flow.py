@@ -9,6 +9,7 @@ from .const import (
     DEFAULT_SLAVE, DOMAIN, MIN_SCAN_INTERVAL,
 )
 
+
 class WolfFHSConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow."""
 
@@ -30,7 +31,11 @@ class WolfFHSConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     result = await client.read_input_registers(
                         address=119, count=1, device_id=user_input[CONF_SLAVE]
                     )
-                    if result.isError():
+                    if (
+                        result.isError()
+                        or not getattr(result, "registers", None)
+                        or len(result.registers) != 1
+                    ):
                         errors["base"] = "invalid_slave"
                     else:
                         await self.async_set_unique_id(
