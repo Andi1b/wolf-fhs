@@ -1,12 +1,12 @@
-"""Config flow and options for WOLF FHS."""
+"""Config flow and polling interval options for WOLF FHS."""
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.const import CONF_HOST, CONF_PORT
 from pymodbus.client import AsyncModbusTcpClient
 
 from .const import (
-    CONF_ALLOW_WRITES, CONF_SCAN_INTERVAL, CONF_SLAVE, DEFAULT_PORT,
-    DEFAULT_SCAN_INTERVAL, DEFAULT_SLAVE, DOMAIN, MIN_SCAN_INTERVAL,
+    CONF_SCAN_INTERVAL, CONF_SLAVE, DEFAULT_PORT, DEFAULT_SCAN_INTERVAL,
+    DEFAULT_SLAVE, DOMAIN, MIN_SCAN_INTERVAL,
 )
 
 
@@ -61,9 +61,12 @@ class WolfFHSOptionsFlow(config_entries.OptionsFlow):
         if user_input is not None:
             return self.async_create_entry(title="", data=user_input)
         schema = vol.Schema({
-            vol.Required(CONF_ALLOW_WRITES, default=self._config_entry.options.get(CONF_ALLOW_WRITES, False)): bool,
-            vol.Required(CONF_SCAN_INTERVAL, default=self._config_entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)): vol.All(
-                vol.Coerce(int), vol.Range(min=MIN_SCAN_INTERVAL, max=600)
-            ),
+            vol.Required(
+                CONF_SCAN_INTERVAL,
+                default=self._config_entry.options.get(
+                    CONF_SCAN_INTERVAL,
+                    self._config_entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
+                ),
+            ): vol.All(vol.Coerce(int), vol.Range(min=MIN_SCAN_INTERVAL, max=600))
         })
         return self.async_show_form(step_id="init", data_schema=schema)
