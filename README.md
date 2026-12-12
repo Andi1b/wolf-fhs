@@ -13,7 +13,7 @@ Eigenständige Home-Assistant-Integration für die WOLF FHS-280 M3 über Modbus 
 - Mindestversion Home Assistant: 2025.1.0.
 
 ## Installation über HACS
-Die HACS-Freigabe erfolgt erst, wenn die Metadaten-/Repository-Prüfung abgeschlossen ist, die erforderlichen Repository-Angaben (Lizenz und Topics) vorhanden sind und ein Release veröffentlicht wurde. Bis dahin bitte diese Entwicklungsfassung nicht installieren.
+Die Entwicklung liegt derzeit im Branch `wolf-brauchwasser-wp`, nicht im Standardbranch des Repositories. Eine HACS-Installation ist erst möglich, wenn diese Fassung nach Abschluss der Prüfung in den Standardbranch übernommen und als Release veröffentlicht wurde. Zusätzlich müssen die vom HACS-Validator verlangten Repository-Angaben (Lizenz und Topics) ergänzt sein. Bis dahin bitte diese Entwicklungsfassung nicht installieren.
 
 ## Verbindung
 - Gateway-IP: `192.168.1.48` (änderbar)
