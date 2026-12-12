@@ -51,6 +51,10 @@ class WolfFHSNumber(CoordinatorEntity, NumberEntity):
     def available(self):
         if not super().available:
             return False
+        # Hide all write controls while the appliance reports Only RD.
+        holding = (self.coordinator.data or {}).get("holding", {})
+        if holding.get(117) != 1:
+            return False
         if self.address in (15, 16, 30, 31, 32):
             fan_type = (self.coordinator.data or {}).get("holding", {}).get(29)
             if fan_type not in (0, 1):
