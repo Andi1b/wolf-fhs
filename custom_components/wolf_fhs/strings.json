@@ -16,5 +16,17 @@
       "cannot_connect": "Verbindung zum Gateway fehlgeschlagen.",
       "invalid_slave": "Keine gültige Antwort vom Gerät. Slave-ID und Modbus-Verbindung prüfen."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "WOLF FHS-280 Optionen",
+        "description": "Schreibzugriffe sind standardmäßig deaktiviert. Die Freigabe in Home Assistant hebt den Only-RD-Schutz der Wärmepumpe nicht auf.",
+        "data": {
+          "allow_writes": "Modbus-Schreibzugriffe in Home Assistant freigeben",
+          "scan_interval": "Abfrageintervall (Sekunden)"
+        }
+      }
+    }
   }
 }
