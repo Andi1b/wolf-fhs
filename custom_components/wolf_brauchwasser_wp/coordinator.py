@@ -12,7 +12,6 @@ from .const import (
     CONF_SLAVE,
     DEFAULT_PORT,
     DEFAULT_SCAN_INTERVAL,
-    DOMAIN,
     HOLDING_REGISTERS,
     INPUT_REGISTERS,
     WRITABLE_REGISTERS,
@@ -25,7 +24,6 @@ class WolfBrauchwasserCoordinator(DataUpdateCoordinator):
     """Read and safely write the documented FHS register set."""
 
     def __init__(self, hass, entry):
-        self.config_entry = entry
         self.host = entry.data[CONF_HOST]
         self.port = entry.data.get(CONF_PORT, DEFAULT_PORT)
         self.slave = entry.data[CONF_SLAVE]
@@ -63,7 +61,9 @@ class WolfBrauchwasserCoordinator(DataUpdateCoordinator):
                 address=address, count=1, device_id=self.slave
             )
         if result.isError() or len(getattr(result, "registers", [])) != 1:
-            raise UpdateFailed(f"Ungültige Antwort für {table}-Register {address}: {result}")
+            raise UpdateFailed(
+                f"Ungültige Antwort für {table}-Register {address}: {result}"
+            )
         return result.registers[0]
 
     async def _async_update_data(self):
@@ -81,7 +81,9 @@ class WolfBrauchwasserCoordinator(DataUpdateCoordinator):
                         except UpdateFailed as err:
                             _LOGGER.warning(
                                 "WOLF FHS Register %s (%s) nicht lesbar: %s",
-                                address, table, err
+                                address,
+                                table,
+                                err,
                             )
 
                 for address in (7, 8, 19):
@@ -93,24 +95,32 @@ class WolfBrauchwasserCoordinator(DataUpdateCoordinator):
                     data["firmware_version"] = data["input"][119] / 10
 
                 if not data["input"] and not data["holding"]:
-                    raise UpdateFailed("Keine dokumentierten FHS-Register konnten gelesen werden")
+                    raise UpdateFailed(
+                        "Keine dokumentierten FHS-Register konnten gelesen werden"
+                    )
                 return data
         except UpdateFailed:
             raise
         except Exception as err:
             async with self._io_lock:
-                async with self._io_lock:
-            self.client.close()
-            raise UpdateFailed(f"Fehler bei der Modbus-Kommunikation: {err}") from err
+                self.client.close()
+            raise UpdateFailed(
+                f"Fehler bei der Modbus-Kommunikation: {err}"
+            ) from err
 
     async def async_write_register(self, address: int, value: int) -> None:
-        """Write only whitelisted registers and verify the value by reading it back."""
+        """Write whitelisted registers and verify the value by reading it back."""
         definition = WRITABLE_REGISTERS.get(address)
         if definition is None:
-            raise ValueError(f"Register {address} ist nicht zum Schreiben freigegeben")
+            raise ValueError(
+                f"Register {address} ist nicht zum Schreiben freigegeben"
+            )
         _key, _name, minimum, maximum, _unit, _writable = definition
         if not minimum <= value <= maximum:
-            raise ValueError(f"Wert {value} liegt außerhalb {minimum} bis {maximum}")
+            raise ValueError(
+                f"Wert {value} liegt außerhalb {minimum} bis {maximum}"
+            )
+
         async with self._io_lock:
             await self._ensure_connected()
             result = await self.client.write_register(
@@ -123,10 +133,12 @@ class WolfBrauchwasserCoordinator(DataUpdateCoordinator):
             actual = await self._read_one(address, "holding")
             if actual != value:
                 raise UpdateFailed(
-                    f"Rückleseprüfung fehlgeschlagen: Register {address} liefert {actual} statt {value}"
+                    f"Rückleseprüfung fehlgeschlagen: Register {address} "
+                    f"liefert {actual} statt {value}"
                 )
         await self.async_request_refresh()
 
     async def async_shutdown(self):
         """Close the Modbus connection when the config entry is unloaded."""
-        self.client.close()
+        async with self._io_lock:
+            self.client.close()
