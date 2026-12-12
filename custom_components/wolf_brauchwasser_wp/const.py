@@ -34,7 +34,7 @@ INPUT_REGISTERS = {
 HOLDING_REGISTERS = {
     4: ("t_setpoint", "Warmwasser-Solltemperatur", 5, 62, "°C", True),
     5: ("t_min", "Schwellwert sekundäre Wärmequelle (T min)", 5, 62, "°C", True),
-    6: ("t2_min", "Mindesttemperatur im Abwesenheitsmodus (T2 min)", 5, 62, "°C", True),
+    6: ("t2_min", "Frostschutz-Schwellwert im Ferienmodus (T2 min)", 5, 62, "°C", True),
     7: ("timer", "Timer", 0, 1, None, True),
     8: ("start_hour", "Timer Startstunde", 0, 23, None, True),
     9: ("start_minute", "Timer Startminute", 0, 59, None, True),
@@ -44,7 +44,7 @@ HOLDING_REGISTERS = {
     13: ("legionella_auto", "Legionellenschutz", 0, 2, None, True),
     14: ("wwprotec", "Mindesttemperatur Rücklauf (Tmin RL)", 5, 20, "°C", True),
     15: ("fan_oper", "WP-Lüfterbetrieb (AC)", 0, 1, None, True),
-    16: ("fan_con", "Lüfterbetrieb Bereitschaft (AC)", 0, 2, None, True),
+    16: ("fan_con", "KWL-Lüfter im Bereitschaftsbetrieb (AC)", 0, 2, None, True),
     17: ("solacel", "PV-Betriebsart", 0, 3, None, True),
     18: ("sc_hp", "PV-Solltemperatur Wärmepumpe", 5, 62, "°C", True),
     19: ("sc_el", "PV-Solltemperatur Elektroheizung", 5, 62, "°C", True),
