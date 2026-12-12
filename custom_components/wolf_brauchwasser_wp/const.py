@@ -60,9 +60,9 @@ HOLDING_REGISTERS = {
     28: ("t_max", "Maximale Warmwassertemperatur", 5, 62, "°C", True),
     29: ("fan_type", "Lüftertyp (0 = AC, 1 = EC; nur Anzeige)", 0, 1, None, False),
     # These three setpoints apply to EC fans only; coordinator checks fan_type before writing.
-    30: ("ec_fan_level1", "EC-Lüfterstufe 1", 0, 100, "%", True),
-    31: ("ec_fan_level2", "EC-Lüfterstufe 2", 0, 100, "%", True),
-    32: ("ec_fan_level3", "EC-Lüfterstufe 3", 0, 100, "%", True),
+    30: ("ec_fan_level1", "EC-Lüfterstufe 1 (nur Anzeige)", 0, 100, "%", False),
+    31: ("ec_fan_level2", "EC-Lüfterstufe 2 (nur Anzeige)", 0, 100, "%", False),
+    32: ("ec_fan_level3", "EC-Lüfterstufe 3 (nur Anzeige)", 0, 100, "%", False),
     33: ("legionella_days", "Legionellenintervall", 3, 14, "Tage", True),
     # The WOLF table does not publish min/max bounds for RTC values.
     103: ("rtc_second", "Uhrzeit Sekunde", None, None, None, False),
