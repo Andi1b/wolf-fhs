@@ -13,7 +13,15 @@ Eigenständige Home-Assistant-Integration für die WOLF FHS-280 M3 über Modbus 
 - Mindestversion Home Assistant: 2025.1.0.
 
 ## Installation über HACS
-Die Entwicklung liegt derzeit im Branch `wolf-brauchwasser-wp`, nicht im Standardbranch des Repositories. Eine HACS-Installation ist erst möglich, wenn diese Fassung nach Abschluss der Prüfung in den Standardbranch übernommen und als Release veröffentlicht wurde. Zusätzlich müssen die vom HACS-Validator verlangten Repository-Angaben (Lizenz und Topics) ergänzt sein. Bis dahin bitte diese Entwicklungsfassung nicht installieren.
+1. HACS öffnen und **Integrationen** auswählen.
+2. Oben rechts das Drei-Punkte-Menü öffnen und **Benutzerdefinierte Repositories** wählen.
+3. Repository-URL `https://github.com/Andi1b/wolf-fhs` eintragen.
+4. Kategorie **Integration** auswählen und hinzufügen.
+5. In HACS nach **WOLF Brauchwasser Wärmepumpe** suchen und installieren.
+6. Home Assistant neu starten.
+7. Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** nach **WOLF Brauchwasser Wärmepumpe** suchen.
+
+Die Integration liegt im Standardbranch `main`. Eine Hardwareprüfung mit der konkreten FHS-280 M3 und dem Waveshare-Gateway steht noch aus. Die vorhandene Einstellung **Only RD** wird nicht verändert; Schreibzugriffe werden bei fehlender Freigabe lokal blockiert.
 
 ## Verbindung
 - Gateway-IP: `192.168.1.48` (änderbar)
@@ -68,6 +76,6 @@ Die Home-Assistant-Steuerelemente für diese Parameter sind derzeit numerische E
 - Ein Hardwaretest kann wegen der Geräteeinstellung **Only RD** nur lesend erfolgen. Schreibfunktionen werden nicht durch Testschreibvorgänge geprüft.
 
 ## Entwicklungsstand
-Die Registerdefinitionen wurden mit der genannten WOLF-Betriebsanleitung sowie einer unabhängigen FHS280-Implementierung abgeglichen. Der Python-Compile-/JSON-Test und hassfest laufen automatisiert; ein HACS-Check wird ebenfalls ausgeführt. Ein echter Betrieb unter Home Assistant und ein lesender Test mit dem konkreten Gerät und Waveshare-Gateway stehen noch aus.
+Die Registerdefinitionen wurden mit der genannten WOLF-Betriebsanleitung sowie einer unabhängigen FHS280-Implementierung abgeglichen. Python-Compile-/JSON-Test, hassfest und HACS-Validierung liefen erfolgreich. Ein echter Betrieb unter Home Assistant und ein lesender Test mit dem konkreten Gerät und Waveshare-Gateway stehen noch aus.
 
 Die bisherige `wolf_fhs`-Integration erst entfernen, wenn die neue Integration erfolgreich eingerichtet und geprüft wurde.
