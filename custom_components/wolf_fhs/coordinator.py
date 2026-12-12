@@ -8,7 +8,7 @@ from pymodbus.client import AsyncModbusTcpClient
 
 from .const import (
     CONF_SCAN_INTERVAL, CONF_SLAVE, DEFAULT_PORT, DEFAULT_SCAN_INTERVAL,
-    DOMAIN, HOLDING_REGISTERS,
+    DOMAIN, HOLDING_REGISTERS, INPUT_REGISTERS,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -18,6 +18,7 @@ class WolfFHSCoordinator(DataUpdateCoordinator):
     """Read documented WOLF FHS registers."""
 
     def __init__(self, hass, entry):
+        self.config_entry = entry
         self.host = entry.data[CONF_HOST]
         self.port = entry.data.get(CONF_PORT, DEFAULT_PORT)
         self.slave = entry.data[CONF_SLAVE]
@@ -52,14 +53,11 @@ class WolfFHSCoordinator(DataUpdateCoordinator):
                 raise UpdateFailed("Verbindung zum Modbus-Gateway fehlgeschlagen")
 
             data = {"input": {}, "holding": {}}
-            # Individual reads avoid crossing undocumented gaps and isolate unsupported addresses.
-            from .const import INPUT_REGISTERS
             for address in INPUT_REGISTERS:
                 data["input"][address] = await self._read_one(address, "input")
             for address in HOLDING_REGISTERS:
                 data["holding"][address] = await self._read_one(address, "holding")
 
-            # Scaled input values from WOLF documentation (decimal factor 1).
             for address in (7, 8, 19):
                 data["input"][address] = data["input"][address] / 10
             data["firmware_version"] = data["input"][119] / 10
