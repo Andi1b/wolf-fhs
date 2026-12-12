@@ -2,10 +2,14 @@
   "config": {
     "step": {
       "user": {
-        "title": "WOLF Modbus-Gerät hinzufügen",
-        "description": "Wähle das Gerät und gib die Gateway-Verbindung sowie die Slave-ID an. CWL-2-400: Slave 20. FHS-280: Slave 21.",
+        "title": "WOLF-Gerät auswählen",
+        "description": "Wähle zuerst das angeschlossene WOLF-Gerät.",
+        "data": { "device_type": "Gerätetyp" }
+      },
+      "connection": {
+        "title": "Modbus-Verbindung konfigurieren",
+        "description": "CWL-2-400 verwendet standardmäßig Slave 20, FHS-280 Slave 21. Beide Geräte können dieselbe Gateway-IP und denselben TCP-Port verwenden.",
         "data": {
-          "device_type": "Gerätetyp",
           "host": "Gateway-IP-Adresse",
           "port": "TCP-Port",
           "slave": "Modbus-Slave-ID",
@@ -14,7 +18,7 @@
       }
     },
     "error": {
-      "cannot_connect": "Verbindung zum Modbus-Gateway fehlgeschlagen.",
+      "cannot_connect": "Verbindung zum Modbus-Gateway oder Gerät fehlgeschlagen.",
       "invalid_device": "Unter dieser Slave-ID wurde kein passendes WOLF-Gerät erkannt."
     }
   },
