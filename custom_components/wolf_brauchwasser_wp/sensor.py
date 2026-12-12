@@ -14,7 +14,10 @@ async def async_setup_entry(hass, entry, async_add_entities):
     coordinator = hass.data[DOMAIN][entry.entry_id]
     entities = []
     for address, (key, name) in INPUT_REGISTERS.items():
-        entities.append(WolfFHSRegisterSensor(coordinator, "input", address, key, name))
+        unit = "d" if address == 17 else None
+        entities.append(
+            WolfFHSRegisterSensor(coordinator, "input", address, key, name, unit)
+        )
     for address, (key, name, _minimum, _maximum, unit, _writable) in HOLDING_REGISTERS.items():
         entities.append(
             WolfFHSRegisterSensor(coordinator, "holding", address, key, name, unit)
@@ -41,7 +44,7 @@ class WolfFHSRegisterSensor(CoordinatorEntity, SensorEntity):
         elif table == "input" and address == 15:
             self._attr_native_unit_of_measurement = UnitOfElectricPotential.VOLT
             self._attr_state_class = SensorStateClass.MEASUREMENT
-        elif unit in ("%", "Tage"):
+        elif unit in ("%", "Tage", "d"):
             self._attr_state_class = SensorStateClass.MEASUREMENT
         self._attr_extra_state_attributes = {
             "modbus_function": "FC04" if table == "input" else "FC03",
