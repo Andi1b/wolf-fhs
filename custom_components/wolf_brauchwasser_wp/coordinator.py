@@ -12,8 +12,6 @@ from .const import (
     CONF_SLAVE,
     DEFAULT_PORT,
     DEFAULT_SCAN_INTERVAL,
-    HOLDING_REGISTERS,
-    INPUT_REGISTERS,
     WRITABLE_REGISTERS,
 )
 
@@ -144,16 +142,22 @@ class WolfBrauchwasserCoordinator(DataUpdateCoordinator):
         async with self._io_lock:
             await self._ensure_connected()
 
-            holding = (self.data or {}).get("holding", {})
-            # Register 117 is documented as ModbusAllowWrite (1 = Allow write).
+            # Read the safety-related settings directly from the device, not
+            # from the cached 30-second polling data. Register 117 is read-only.
             # Never change this register; in Only RD mode, block writes locally.
-            if holding.get(117) != 1:
+            write_permission = await self._read_one(117, "holding")
+            if write_permission != 1:
                 raise ValueError(
                     "Schreibzugriff gesperrt: Die FHS meldet keine Modbus-Schreibfreigabe "
-                    "(Only RD oder Freigaberegister 117 nicht lesbar/freigegeben)."
+                    "(Only RD oder Freigaberegister 117 nicht freigegeben)."
                 )
 
-            fan_type = holding.get(29)
+            # The fan type is also read immediately before model-dependent writes.
+            fan_type = (
+                await self._read_one(29, "holding")
+                if address in (15, 16, 30, 31, 32)
+                else None
+            )
             if address in (15, 16, 30, 31, 32) and fan_type not in (0, 1):
                 raise ValueError(
                     "Lüftertyp (Holding-Register 29) ist nicht eindeutig lesbar; "
