@@ -12,6 +12,7 @@ from .const import CONF_SCAN_INTERVAL, CONF_SLAVE, DEFAULT_PORT, DEFAULT_SCAN_IN
 
 _LOGGER = logging.getLogger(__name__)
 
+
 class WolfFHSCoordinator(DataUpdateCoordinator):
     """Read-only Modbus coordinator."""
 
@@ -45,14 +46,22 @@ class WolfFHSCoordinator(DataUpdateCoordinator):
             block = await self.client.read_input_registers(
                 address=7, count=13, device_id=self.slave
             )
-            if block.isError():
-                raise UpdateFailed(f"Modbus-Lesefehler Register 7–19: {block}")
+            if (
+                block.isError()
+                or not getattr(block, "registers", None)
+                or len(block.registers) != 13
+            ):
+                raise UpdateFailed(f"Ungültige Modbus-Antwort Register 7–19: {block}")
 
             firmware = await self.client.read_input_registers(
                 address=119, count=1, device_id=self.slave
             )
-            if firmware.isError():
-                raise UpdateFailed(f"Modbus-Lesefehler Firmware-Register: {firmware}")
+            if (
+                firmware.isError()
+                or not getattr(firmware, "registers", None)
+                or len(firmware.registers) != 1
+            ):
+                raise UpdateFailed(f"Ungültige Modbus-Antwort Firmware-Register: {firmware}")
 
             values = block.registers
             return {
