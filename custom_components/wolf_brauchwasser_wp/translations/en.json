@@ -1,0 +1,33 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect WOLF domestic hot water heat pump",
+        "description": "Configure the Modbus TCP gateway connection for the FHS-280.",
+        "data": {
+          "host": "Gateway IP address",
+          "port": "TCP port",
+          "slave": "Modbus slave ID",
+          "scan_interval": "Polling interval (seconds)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not connect to the gateway.",
+      "invalid_slave": "No valid response from the device. Check slave ID and Modbus connection."
+    },
+    "abort": {
+      "already_configured": "This WOLF domestic hot water heat pump is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "WOLF domestic hot water heat pump options",
+        "data": {
+          "scan_interval": "Polling interval (seconds)"
+        }
+      }
+    }
+  }
+}

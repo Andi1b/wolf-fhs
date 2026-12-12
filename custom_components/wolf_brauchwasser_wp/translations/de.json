@@ -1,0 +1,33 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "WOLF Brauchwasser Wärmepumpe verbinden",
+        "description": "Verbindung zum Modbus-TCP-Gateway der FHS-280 konfigurieren.",
+        "data": {
+          "host": "IP-Adresse des Gateways",
+          "port": "TCP-Port",
+          "slave": "Modbus-Slave-ID",
+          "scan_interval": "Abfrageintervall (Sekunden)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Verbindung zum Gateway fehlgeschlagen.",
+      "invalid_slave": "Keine gültige Antwort vom Gerät. Slave-ID und Modbus-Verbindung prüfen."
+    },
+    "abort": {
+      "already_configured": "Diese WOLF Brauchwasser-Wärmepumpe ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "WOLF Brauchwasser Wärmepumpe – Optionen",
+        "data": {
+          "scan_interval": "Abfrageintervall (Sekunden)"
+        }
+      }
+    }
+  }
+}
