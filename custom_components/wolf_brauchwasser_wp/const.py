@@ -21,7 +21,7 @@ INPUT_REGISTERS = {
     12: ("solenoid", "Magnetventil"),
     13: ("capacitor", "Kondensatorrelais"),
     14: ("fan", "Ventilator"),
-    15: ("da0", "Analogausgang DA0"),
+    15: ("da0", "Analogausgang DA0 (nur EC)"),
     16: ("status", "Status-Bitfeld (Rohwert)"),
     17: ("rest_days", "Verbleibende Abwesenheitstage"),
     18: ("alarm", "Unit_Alarm-Bitfeld (Rohwert)"),
@@ -31,7 +31,6 @@ INPUT_REGISTERS = {
 
 # FC03 - Read Holding Register. Tuple:
 # (key, name, minimum, maximum, unit, writable)
-# Registers 26, 29 and 114-117 are exposed read-only only.
 HOLDING_REGISTERS = {
     4: ("t_setpoint", "Warmwasser-Solltemperatur", 5, 62, "°C", True),
     5: ("t_min", "Schwellwert sekundäre Wärmequelle (T min)", 5, 62, "°C", True),
@@ -44,26 +43,26 @@ HOLDING_REGISTERS = {
     12: ("h_pump", "Betriebsart Wärmequelle", 0, 5, None, True),
     13: ("legionella_auto", "Legionellenschutz", 0, 2, None, True),
     14: ("wwprotec", "Mindesttemperatur Rücklauf (Tmin RL)", 5, 20, "°C", True),
-    15: ("fan_oper", "WP-Lüfterbetrieb (modellabhängig)", 0, 3, None, True),
-    16: ("fan_con", "Lüfterbetrieb Bereitschaft (modellabhängig)", 0, 3, None, True),
+    15: ("fan_oper", "WP-Lüfterbetrieb (AC)", 0, 1, None, True),
+    16: ("fan_con", "Lüfterbetrieb Bereitschaft (AC)", 0, 2, None, True),
     17: ("solacel", "PV-Betriebsart", 0, 3, None, True),
     18: ("sc_hp", "PV-Solltemperatur Wärmepumpe", 5, 62, "°C", True),
     19: ("sc_el", "PV-Solltemperatur Elektroheizung", 5, 62, "°C", True),
     20: ("holiday", "Ferienfunktion", 0, 5, None, True),
-    21: ("man_days_set", "Manuelle Abwesenheitstage", 1, 99, "Tage", True),
+    21: ("man_days_set", "Manuelle Abwesenheitstage", 1, 99, "d", True),
     22: ("boost", "Boost", 0, 1, None, True),
     23: ("fan_pause", "Lüfterpause", 0, 6, None, True),
-    # The manual's Min/Max column says 0-10, but its enumeration includes 11 = Croatian.
+    # Manufacturer lists option 11 (Croatian) although the Min/Max column says 0-10.
     25: ("language", "Sprache", 0, 11, None, True),
     26: ("defrost", "Abtauart (nur Anzeige – nicht verändern)", 0, 2, None, False),
     27: ("anode", "Anodenfunktion", 0, 1, None, True),
     28: ("t_max", "Maximale Warmwassertemperatur", 5, 62, "°C", True),
     29: ("fan_type", "Lüftertyp (0 = AC, 1 = EC; nur Anzeige)", 0, 1, None, False),
-    # These three setpoints apply to EC fans only; coordinator checks fan_type before writing.
+    # WOLF says the EC mode is not to be used on this model; expose these as read-only.
     30: ("ec_fan_level1", "EC-Lüfterstufe 1 (nur Anzeige)", 0, 100, "%", False),
     31: ("ec_fan_level2", "EC-Lüfterstufe 2 (nur Anzeige)", 0, 100, "%", False),
     32: ("ec_fan_level3", "EC-Lüfterstufe 3 (nur Anzeige)", 0, 100, "%", False),
-    33: ("legionella_days", "Legionellenintervall", 3, 14, "Tage", True),
+    33: ("legionella_days", "Legionellenintervall", 3, 14, "d", True),
     # The WOLF table does not publish min/max bounds for RTC values.
     103: ("rtc_second", "Uhrzeit Sekunde", None, None, None, False),
     104: ("rtc_minute", "Uhrzeit Minute", None, None, None, False),
@@ -79,11 +78,10 @@ HOLDING_REGISTERS = {
     117: ("modbus_allow_write", "Modbus-Schreibfreigabe (1 = freigegeben)", 0, 1, None, False),
 }
 
-# Defensive deny-list remains even though protected entries are marked non-writable.
 WRITABLE_REGISTERS = {
     address: definition
     for address, definition in HOLDING_REGISTERS.items()
-    if definition[5] and address not in {26, 29, 114, 115, 116, 117}
+    if definition[5] and address not in {26, 29, 30, 31, 32, 114, 115, 116, 117}
 }
 
 # Input registers with an explicit OnOff data type in the WOLF table.
