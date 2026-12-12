@@ -66,22 +66,19 @@ class WolfBrauchwasserConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     @staticmethod
     def async_get_options_flow(config_entry):
-        return WolfBrauchwasserOptionsFlow(config_entry)
+        return WolfBrauchwasserOptionsFlow()
 
 
 class WolfBrauchwasserOptionsFlow(config_entries.OptionsFlow):
-    def __init__(self, config_entry):
-        self._config_entry = config_entry
-
     async def async_step_init(self, user_input=None):
         if user_input is not None:
             return self.async_create_entry(title="", data=user_input)
         schema = vol.Schema({
             vol.Required(
                 CONF_SCAN_INTERVAL,
-                default=self._config_entry.options.get(
+                default=self.config_entry.options.get(
                     CONF_SCAN_INTERVAL,
-                    self._config_entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
+                    self.config_entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
                 ),
             ): vol.All(vol.Coerce(int), vol.Range(min=MIN_SCAN_INTERVAL, max=600))
         })
