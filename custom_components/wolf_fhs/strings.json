@@ -1,0 +1,20 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "WOLF FHS-280 verbinden",
+        "description": "Verbindung zum Modbus-TCP-Gateway konfigurieren.",
+        "data": {
+          "host": "IP-Adresse des Gateways",
+          "port": "TCP-Port",
+          "slave": "Modbus-Slave-ID",
+          "scan_interval": "Abfrageintervall (Sekunden)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Verbindung zum Gateway fehlgeschlagen.",
+      "invalid_slave": "Keine gültige Antwort vom Gerät. Slave-ID und Modbus-Verbindung prüfen."
+    }
+  }
+}
